@@ -29,6 +29,14 @@ export async function GET(
       return errorResponse('INVALID_INPUT', 'User ID is required', 400);
     }
 
+    const {
+      data: { user },
+    } = await supabaseServer.auth.getUser();
+
+    if (!user || user.id !== userId) {
+      return errorResponse('FORBIDDEN', 'Not authorized to access these memories', 403);
+    }
+
     const { searchParams } = new URL(request.url);
     const luminorId = searchParams.get('luminorId');
 
