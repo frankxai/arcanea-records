@@ -59,6 +59,14 @@ export async function POST(request: NextRequest) {
 
     const { userId, luminorId, xpGained, interactionType, metadata } = validation.data;
 
+    // Verify the requester is authenticated and may only update their own bond progress
+    const {
+      data: { user: authUser },
+    } = await supabaseServer.auth.getUser();
+    if (!authUser || authUser.id !== userId) {
+      return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
+    }
+
     // Determine XP amount
     let xp: number;
     if (xpGained !== undefined) {
