@@ -87,7 +87,6 @@ export async function POST(request: NextRequest) {
     }
 
     const createSchema = z.object({
-      userId: z.string().uuid(),
       title: z.string().min(VALIDATION_RULES.title.minLength).max(VALIDATION_RULES.title.maxLength),
       description: z.string().max(VALIDATION_RULES.description.maxLength).optional(),
       visibility: z.enum(['public', 'private', 'unlisted']).default('private'),
@@ -102,7 +101,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const { userId, title, description, visibility, coverUrl } = validation.data;
+    const { data: authData, error: authError } = await supabaseServer.auth.getUser();
+    if (authError || !authData?.user) {
+      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
+    }
+
+    // Enforce ownership: collections are always created for the authenticated user
+    const bodyUserId = typeof body.userId === 'string' ? body.userId : undefined;
+    if (bodyUserId && bodyUserId !== authData.user.id) {
+      return errorResponse('FORBIDDEN', 'Cannot create collections for another user', 403);
+    }
+
+    const userId = authData.user.id;
+    const { title, description, visibility, coverUrl } = validation.data;
 
     // Determine next sort_order for this user
     const { data: lastCollection } = await supabaseServer
