@@ -62,6 +62,15 @@ export async function PATCH(
       return errorResponse('INVALID_INPUT', 'User ID is required', 400);
     }
 
+    const { data: { user } } = await supabaseServer.auth.getUser();
+    if (!user) {
+      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
+    }
+
+    if (user.id !== userId) {
+      return errorResponse('FORBIDDEN', 'You can only update your own profile', 403);
+    }
+
     const body = await parseRequestBody(request);
     if (!body) {
       return errorResponse('INVALID_INPUT', 'Invalid request body', 400);
