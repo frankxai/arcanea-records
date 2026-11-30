@@ -98,9 +98,17 @@ export async function PATCH(
       return errorResponse('VALIDATION_ERROR', 'Invalid input', 400, { errors: validation.error.errors });
     }
 
-    const { userId, ...updates } = validation.data;
+    const { userId: _clientSuppliedUserId, ...updates } = validation.data;
 
-    const updatedCreation = await updateCreation(supabaseServer, id, userId, updates);
+    const {
+      data: { user: authUser },
+      error: authError,
+    } = await supabaseServer.auth.getUser();
+    if (authError || !authUser) {
+      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
+    }
+
+    const updatedCreation = await updateCreation(supabaseServer, id, authUser.id, updates);
 
     if (!updatedCreation) {
       return errorResponse('NOT_FOUND', 'Creation not found or not owned by user', 404);
@@ -127,12 +135,12 @@ export async function DELETE(
       return errorResponse('INVALID_INPUT', 'Creation ID is required', 400);
     }
 
-    const body = await parseRequestBody(request);
-    if (!body || !body.userId) {
-      return errorResponse('INVALID_INPUT', 'User ID is required for authorization', 400);
+    const { data: { user } } = await supabaseServer.auth.getUser();
+    if (!user) {
+      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
     }
 
-    const userId = body.userId as string;
+    const userId = user.id;
     const deleted = await deleteCreation(supabaseServer, id, userId);
 
     if (!deleted) {
