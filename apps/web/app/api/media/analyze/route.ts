@@ -22,6 +22,12 @@ const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 
 export async function POST(request: NextRequest) {
+  const adminKey = process.env.MEDIA_ANALYZE_ADMIN_KEY ?? '';
+  const providedKey = request.headers.get('x-admin-key') ?? '';
+  if (!adminKey || providedKey !== adminKey) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const writeKey = SERVICE_KEY || SUPABASE_ANON;
   if (!SUPABASE_URL || !writeKey) {
     return NextResponse.json({ error: 'Supabase not configured' }, { status: 500 });
