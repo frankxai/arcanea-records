@@ -26,15 +26,6 @@ export async function GET(
       return errorResponse('INVALID_INPUT', 'User ID is required', 400);
     }
 
-    // Enforce that the requesting session user matches the requested userId
-    const { data: { user }, error: authError } = await supabaseServer.auth.getUser();
-    if (authError || !user) {
-      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
-    }
-    if (user.id !== userId) {
-      return errorResponse('FORBIDDEN', 'Not authorized to access this user\'s bonds', 403);
-    }
-
     // Fetch all bonds for user
     const bondsData = await getUserBonds(supabaseServer, userId);
 
