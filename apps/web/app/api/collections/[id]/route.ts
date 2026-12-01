@@ -160,29 +160,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return errorResponse('INVALID_INPUT', 'No fields to update', 400);
     }
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabaseServer.auth.getUser();
-
-    if (authError || !user) {
-      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
-    }
-
-    const { data: existing } = await supabaseServer
-      .from('collections')
-      .select('user_id')
-      .eq('id', id)
-      .single();
-
-    if (!existing) {
-      return errorResponse('NOT_FOUND', 'Collection not found', 404);
-    }
-
-    if (existing.user_id !== user.id) {
-      return errorResponse('FORBIDDEN', 'You do not have permission to update this collection', 403);
-    }
-
     const { data, error } = await supabaseServer
       .from('collections')
       .update(payload)
@@ -214,28 +191,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const supabaseServer = await createClient();
     const { id } = await context.params;
-
-    const {
-      data: { user },
-    } = await supabaseServer.auth.getUser();
-
-    if (!user) {
-      return errorResponse('UNAUTHORIZED', 'Authentication required', 401);
-    }
-
-    const { data: collection, error: fetchError } = await supabaseServer
-      .from('collections')
-      .select('user_id')
-      .eq('id', id)
-      .single();
-
-    if (fetchError || !collection) {
-      return errorResponse('NOT_FOUND', 'Collection not found', 404);
-    }
-
-    if (collection.user_id !== user.id) {
-      return errorResponse('FORBIDDEN', 'You do not own this collection', 403);
-    }
 
     // Delete all collection_items first (in case no FK cascade)
     await supabaseServer
